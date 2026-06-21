@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>KBO 스탯 마스터: 창의적 랭킹 시스템</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; margin: 20px; line-height: 1.6; background-color: #f8f9fa; }
+        .section { background-color: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        table { width: 100%; text-align: center; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        th { background-color: #0b2265; color: white; padding: 10px; border: 1px solid #ddd; }
+        td { border: 1px solid #ddd; padding: 8px; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        select { padding: 6px; font-size: 15px; margin-right: 15px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>⚾ KBO 스탯 마스터</h1>
+    <p>단순 타율/승률을 넘어선 창의적 세이버메트릭스 랭킹 시스템입니다.</p>
+    
+    <div class="section" style="border-top: 4px solid #4CAF50;">
+        <h3>💰 연봉 대비 효율 (가성비) 랭킹</h3>
+        <div>
+            <label><b>조회할 구단:</b></label>
+            <select id="teamSelect" onchange="renderValueTable()">
+                <option value="전체">전체 구단</option>
+                <option value="NC">NC 다이노스</option>
+                <option value="KIA">KIA 타이거즈</option>
+                <option value="삼성">삼성 라이온즈</option>
+                <option value="LG">LG 트윈스</option>
+            </select>
+            <label><b>포지션:</b></label>
+            <select id="positionSelect" onchange="renderValueTable()">
+                <option value="전체">전체 (투/타 통합)</option>
+                <option value="투수">투수만 보기</option>
+                <option value="타자">타자만 보기</option>
+            </select>
+        </div>
+        <table>
+            <thead>
+                <tr><th>순위</th><th>선수명</th><th>소속팀</th><th>구분</th><th>계약 형태</th><th>2026 연봉(만원)</th><th>WAR</th><th>효율성 지수</th></tr>
+            </thead>
+            <tbody id="valueTableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="section" style="border-top: 4px solid #ff9800;">
+        <h3>🔥 특정 구단 천적 랭킹</h3>
+        <div>
+            <label><b>상대 구단(적):</b></label>
+            <select id="targetTeamSelect" onchange="renderKillerTable()">
+                <option value="NC">NC 다이노스</option>
+                <option value="KIA">KIA 타이거즈</option>
+            </select>
+            <label><b>분석 기준:</b></label>
+            <select id="killerPositionSelect" onchange="renderKillerTable()">
+                <option value="타자">타자 랭킹 (OPS 기준)</option>
+                <option value="투수">투수 랭킹 (ERA 기준)</option>
+            </select>
+        </div>
+        <p id="killerDescription" style="background-color: #fff3e0; padding: 10px; border-radius: 5px; font-weight: bold; color: #e65100; margin-top: 15px;"></p>
+        <table>
+            <thead id="killerTableHeader"></thead>
+            <tbody id="killerTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const valueData = [{"name": "박민우", "team": "NC", "position": "타자", "contract": "FA 8년", "salary": 100000, "war": 4.2}, {"name": "권희동", "team": "NC", "position": "타자", "contract": "FA 3년", "salary": 15000, "war": 2.8}, {"name": "서호철", "team": "NC", "position": "타자", "contract": "단년 계약", "salary": 12000, "war": 2.5}, {"name": "김형준", "team": "NC", "position": "타자", "contract": "단년 계약", "salary": 8000, "war": 1.8}, {"name": "김주원", "team": "NC", "position": "타자", "contract": "단년 계약", "salary": 11000, "war": 2.1}, {"name": "데이비슨", "team": "NC", "position": "타자", "contract": "외인 1년", "salary": 130000, "war": 4.5}, {"name": "신민혁", "team": "NC", "position": "투수", "contract": "단년 계약", "salary": 18000, "war": 3.1}, {"name": "김영규", "team": "NC", "position": "투수", "contract": "단년 계약", "salary": 16000, "war": 2.4}, {"name": "이재학", "team": "NC", "position": "투수", "contract": "FA 3년", "salary": 20000, "war": 1.5}, {"name": "이용찬", "team": "NC", "position": "투수", "contract": "FA 4년", "salary": 40000, "war": 1.2}, {"name": "류진욱", "team": "NC", "position": "투수", "contract": "단년 계약", "salary": 15000, "war": 1.8}, {"name": "김도영", "team": "KIA", "position": "타자", "contract": "단년 계약", "salary": 30000, "war": 7.2}, {"name": "김시훈", "team": "KIA", "position": "투수", "contract": "단년 계약", "salary": 11000, "war": 1.5}, {"name": "양현종", "team": "KIA", "position": "투수", "contract": "FA 4년", "salary": 50000, "war": 3.5}, {"name": "정해영", "team": "KIA", "position": "투수", "contract": "단년 계약", "salary": 25000, "war": 2.9}, {"name": "나성범", "team": "KIA", "position": "타자", "contract": "FA 6년", "salary": 150000, "war": 4.1}, {"name": "구자욱", "team": "삼성", "position": "타자", "contract": "다년 5년", "salary": 200000, "war": 5.8}, {"name": "원태인", "team": "삼성", "position": "투수", "contract": "단년 계약", "salary": 45000, "war": 4.2}, {"name": "홍창기", "team": "LG", "position": "타자", "contract": "단년 계약", "salary": 55000, "war": 4.9}];
+        const splitData = [{"name": "양의지", "myTeam": "두산", "targetTeam": "NC", "position": "타자", "avgStat": 0.91, "vsStat": 1.15}, {"name": "최정", "myTeam": "SSG", "targetTeam": "NC", "position": "타자", "avgStat": 0.93, "vsStat": 1.12}, {"name": "홍창기", "myTeam": "LG", "targetTeam": "NC", "position": "타자", "avgStat": 0.88, "vsStat": 1.01}, {"name": "김도영", "myTeam": "KIA", "targetTeam": "NC", "position": "타자", "avgStat": 0.98, "vsStat": 1.25}, {"name": "구자욱", "myTeam": "삼성", "targetTeam": "NC", "position": "타자", "avgStat": 0.95, "vsStat": 0.99}, {"name": "고영표", "myTeam": "KT", "targetTeam": "NC", "position": "투수", "avgStat": 2.95, "vsStat": 1.1}, {"name": "원태인", "myTeam": "삼성", "targetTeam": "NC", "position": "투수", "avgStat": 3.2, "vsStat": 1.8}, {"name": "곽빈", "myTeam": "두산", "targetTeam": "NC", "position": "투수", "avgStat": 3.1, "vsStat": 2.15}, {"name": "김시훈", "myTeam": "KIA", "targetTeam": "NC", "position": "투수", "avgStat": 4.5, "vsStat": 2.8}, {"name": "류현진", "myTeam": "한화", "targetTeam": "NC", "position": "투수", "avgStat": 3.8, "vsStat": 2.5}];
+
+        function renderValueTable() {
+            const team = document.getElementById('teamSelect').value;
+            const pos = document.getElementById('positionSelect').value;
+            const tbody = document.getElementById('valueTableBody');
+            tbody.innerHTML = '';
+
+            let filtered = valueData.map(p => ({ ...p, efficiency: parseFloat((p.war / (p.salary / 10000)).toFixed(3)) }));
+            if (team !== '전체') filtered = filtered.filter(p => p.team === team);
+            if (pos !== '전체') filtered = filtered.filter(p => p.position === pos);
+
+            filtered.sort((a, b) => b.efficiency - a.efficiency);
+            
+            if(filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="color:gray;">데이터가 없습니다.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((p, i) => {
+                tbody.innerHTML += `<tr>
+                    <td><b>${i+1}</b></td>
+                    <td><b>${p.name}</b></td>
+                    <td>${p.team}</td>
+                    <td>${p.position === '투수' ? '🔵 투수' : '🔴 타자'}</td>
+                    <td style="color:#666;">${p.contract}</td>
+                    <td>${p.salary.toLocaleString()}</td>
+                    <td>${p.war}</td>
+                    <td style="color:blue; font-weight:bold;">${p.efficiency}</td>
+                </tr>`;
+            });
+        }
+
+        function renderKillerTable() {
+            const target = document.getElementById('targetTeamSelect').value;
+            const pos = document.getElementById('killerPositionSelect').value;
+            const thead = document.getElementById('killerTableHeader');
+            const tbody = document.getElementById('killerTableBody');
+            const desc = document.getElementById('killerDescription');
+            
+            tbody.innerHTML = '';
+            
+            if (pos === '타자') {
+                desc.innerHTML = `[${target}] 투수들을 상대로 평소보다 타격이 폭발하는 타자들 (높을수록 강함)`;
+                thead.innerHTML = `<tr><th>순위</th><th>선수명</th><th>소속팀</th><th>상대팀</th><th>시즌평균 OPS</th><th>상대 OPS</th><th>천적 지수</th></tr>`;
+            } else {
+                desc.innerHTML = `[${target}] 타선만 만나면 평소보다 훨씬 짠물 피칭을 하는 투수들 (높을수록 강함)`;
+                thead.innerHTML = `<tr><th>순위</th><th>선수명</th><th>소속팀</th><th>상대팀</th><th>시즌평균 ERA</th><th>상대 ERA</th><th>천적 지수</th></tr>`;
+            }
+
+            let filtered = splitData.filter(p => p.targetTeam === target && p.position === pos).map(p => ({
+                ...p, killerIndex: parseFloat((pos === '타자' ? (p.vsStat - p.avgStat) : (p.avgStat - p.vsStat)).toFixed(3))
+            }));
+
+            filtered.sort((a, b) => b.killerIndex - a.killerIndex);
+            
+            if(filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="color:gray;">데이터가 없습니다.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((p, i) => {
+                tbody.innerHTML += `<tr>
+                    <td><b>${i+1}</b></td>
+                    <td><b>${p.name}</b></td>
+                    <td>${p.myTeam}</td>
+                    <td>${p.targetTeam}</td>
+                    <td>${p.avgStat.toFixed(3)}</td>
+                    <td>${p.vsStat.toFixed(3)}</td>
+                    <td style="color:red; font-weight:bold;">+${p.killerIndex}</td>
+                </tr>`;
+            });
+        }
+
+        window.onload = function() { renderValueTable(); renderKillerTable(); };
+    </script>
+</body>
+</html>
